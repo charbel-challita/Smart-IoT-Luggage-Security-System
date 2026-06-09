@@ -1,0 +1,6 @@
+{
+  "fan_mode": "AUTO",
+  "buzzer_muted": false,
+  "distance_alarm_enabled": true,
+  "alert_acknowledged": false
+}
