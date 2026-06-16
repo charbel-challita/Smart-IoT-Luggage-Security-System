@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Smart Luggage MQTT Dashboard</title>
+
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f6fb;
+            color: #111827;
+        }
+
+        .app {
+            width: 94%;
+            max-width: 1350px;
+            margin: auto;
+            padding: 24px 0 40px;
+        }
+
+        header {
+            background: #111827;
+            color: white;
+            border-radius: 18px;
+            padding: 22px 26px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            margin: 0;
+        }
+
+        header p {
+            margin: 6px 0 0;
+            color: #d1d5db;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 7px 12px;
+            border-radius: 999px;
+            color: white;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .green { background: #16a34a; }
+        .red { background: #dc2626; }
+        .orange { background: #f59e0b; }
+        .gray { background: #6b7280; }
+        .blue { background: #2563eb; }
+
+        .alert {
+            margin-top: 18px;
+            background: white;
+            border-left: 8px solid #22c55e;
+            border-radius: 18px;
+            padding: 18px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+        }
+
+        .alert.warning { border-left-color: #f59e0b; }
+        .alert.danger { border-left-color: #ef4444; }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 18px;
+            margin-top: 18px;
+        }
+
+        .card, .image-card, .events {
+            background: white;
+            border-radius: 18px;
+            padding: 20px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+        }
+
+        .card h2, .image-card h2, .events h2 {
+            margin-top: 0;
+        }
+
+        .row {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            border-bottom: 1px solid #eef2f7;
+            padding: 10px 0;
+        }
+
+        .row span:first-child {
+            color: #6b7280;
+        }
+
+        .row strong {
+            text-align: right;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin-top: 6px;
+            margin-bottom: 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 10px;
+        }
+
+        button {
+            border: none;
+            padding: 10px 14px;
+            border-radius: 10px;
+            background: #e5e7eb;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 5px 5px 5px 0;
+        }
+
+        button.primary {
+            background: #2563eb;
+            color: white;
+        }
+
+        button.warning {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .images {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 18px;
+            margin-top: 18px;
+        }
+
+        .image-card img {
+            width: 100%;
+            max-height: 380px;
+            object-fit: contain;
+            border-radius: 14px;
+            border: 1px solid #e5e7eb;
+            background: #f9fafb;
+        }
+
+        .events {
+            margin-top: 18px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        th {
+            background: #111827;
+            color: white;
+            padding: 12px;
+            text-align: left;
+        }
+
+        td {
+            border-bottom: 1px solid #e5e7eb;
+            padding: 10px;
+            vertical-align: top;
+        }
+
+        .small {
+            font-size: 13px;
+            color: #6b7280;
+        }
+
+        .folder-box {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 12px;
+            word-break: break-all;
+        }
+
+        hr {
+            border: none;
+            border-top: 1px solid #e5e7eb;
+            margin: 18px 0;
+        }
+
+        @media (max-width: 900px) {
+            header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 14px;
+            }
+
+            .grid, .images {
+                grid-template-columns: 1fr;
+            }
+
+            .row {
+                flex-direction: column;
+            }
+
+            .row strong {
+                text-align: left;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app">
+        <header>
+            <div>
+                <h1>Smart Luggage Security</h1>
+                <p>MQTT live monitoring and control</p>
+            </div>
+
+            <span id="mqtt-status" class="badge gray">MQTT DISCONNECTED</span>
+        </header>
+
+        <section id="main-alert" class="alert">
+            <h2 id="alert-title">Waiting for luggage data</h2>
+            <p id="alert-message">Connect the Raspberry Pi to MQTT.</p>
+        </section>
+
+        <main class="grid">
+            <section class="card">
+                <h2>Temperature</h2>
+
+                <div class="row"><span>Temperature</span><strong><span id="temperature">N/A</span> °C</strong></div>
+                <div class="row"><span>Humidity</span><strong><span id="humidity">N/A</span> %</strong></div>
+                <div class="row"><span>Temperature AI</span><strong id="temperature-ai">N/A</strong></div>
+                <div class="row"><span>Fan</span><strong id="fan-state" class="badge gray">N/A</strong></div>
+                <div class="row"><span>Fan AI</span><strong id="fan-ai">N/A</strong></div>
+                <div class="row"><span>Warning count</span><strong id="warning-count">N/A</strong></div>
+
+                <h3>Set temperature limits</h3>
+
+                <label>Optimal temperature</label>
+                <input id="optimal-input" type="number" step="0.1" value="25" oninput="markThresholdEditing(this)">
+
+                <label>Warning temperature</label>
+                <input id="warning-input" type="number" step="0.1" value="28" oninput="markThresholdEditing(this)">
+
+                <label>High temperature</label>
+                <input id="high-input" type="number" step="0.1" value="32" oninput="markThresholdEditing(this)">
+
+                <button class="primary" onclick="sendThresholds()">Save Temperature Limits</button>
+                <p class="small">Rule: optimal &lt; warning &lt; high</p>
+            </section>
+
+            <section class="card">
+                <h2>Luggage Security</h2>
+
+                <div class="row"><span>Luggage</span><strong id="luggage-status">N/A</strong></div>
+                <div class="row"><span>Owner distance</span><strong id="owner-distance">N/A</strong></div>
+                <div class="row"><span>Movement trend</span><strong id="movement-trend">N/A</strong></div>
+                <div class="row"><span>Wi-Fi signal</span><strong><span id="wifi-signal">N/A</span> dBm</strong></div>
+                <div class="row"><span>Opening AI</span><strong id="opening-ai">N/A</strong></div>
+                <div class="row"><span>Suspicious opening</span><strong id="suspicious-status" class="badge gray">N/A</strong></div>
+            </section>
+
+            <section class="card">
+                <h2>Alarm / Buzzer</h2>
+
+                <div class="row"><span>Alarm setting</span><strong id="alarm-enabled" class="badge gray">N/A</strong></div>
+                <div class="row"><span>Buzzer mode</span><strong id="buzzer-mode">N/A</strong></div>
+                <div class="row"><span>Buzzer sound</span><strong id="buzzer-sound" class="badge gray">N/A</strong></div>
+
+                <button class="primary" onclick="enableAlarm()">Enable Alarm</button>
+                <button class="warning" onclick="disableAlarm()">Disable Alarm</button>
+
+                <p class="small">
+                    Disable Alarm stops all buzzer sound. Camera and logs still work.
+                </p>
+            </section>
+
+            <section class="card">
+                <h2>Camera AI</h2>
+
+                <div class="row"><span>Camera</span><strong id="camera-active" class="badge gray">N/A</strong></div>
+                <div class="row"><span>Camera state</span><strong id="camera-state">N/A</strong></div>
+                <div class="row"><span>Face detected</span><strong id="face-detected" class="badge gray">N/A</strong></div>
+                <div class="row"><span>Face message</span><strong id="face-message">N/A</strong></div>
+                <div class="row"><span>Evidence folder</span><strong id="evidence-folder">N/A</strong></div>
+            </section>
+
+            <section class="card">
+                <h2>Impact Detection</h2>
+
+                <div class="row"><span>Magnitude</span><strong><span id="accel-mag">N/A</span> g</strong></div>
+                <div class="row"><span>Impact AI</span><strong id="impact-ai">N/A</strong></div>
+                <div class="row"><span>Impact reason</span><strong id="impact-reason">N/A</strong></div>
+            </section>
+        </main>
+
+        <section class="images">
+            <div class="image-card">
+                <h2>Latest Face Image</h2>
+                <p id="no-face-image">No face image received yet.</p>
+                <img id="face-image" style="display:none;">
+            </div>
+
+            <div class="image-card">
+                <h2>Latest Evidence Image</h2>
+                <p id="no-evidence-image">No evidence image received yet.</p>
+                <p id="evidence-filename" class="small"></p>
+                <img id="evidence-image" style="display:none;">
+
+                <hr>
+
+                <h3>Evidence Folder</h3>
+                <p>
+                    If no face is detected, check the evidence images folder on the Raspberry Pi:
+                </p>
+
+                <div class="folder-box">
+                    <strong id="evidence-folder-copy">/home/rp/smart_luggage_security/captures/evidence</strong>
+                </div>
+
+                <br>
+
+                <button class="primary" onclick="copyEvidenceFolder()">Copy Evidence Folder Path</button>
+            </div>
+        </section>
+
+        <section class="events">
+            <h2>Live Logs and Events</h2>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Event</th>
+                        <th>Sensor</th>
+                        <th>Value</th>
+                        <th>Severity</th>
+                        <th>AI Decision</th>
+                    </tr>
+                </thead>
+                <tbody id="events-table"></tbody>
+            </table>
+        </section>
+    </div>
+
+    <script>
+        const PROJECT_ID = "smart_luggage_gaelle_2026";
+
+        const TOPIC_STATUS = PROJECT_ID + "/status";
+        const TOPIC_EVENT = PROJECT_ID + "/event";
+        const TOPIC_COMMAND = PROJECT_ID + "/command";
+        const TOPIC_THRESHOLDS = PROJECT_ID + "/thresholds";
+        const TOPIC_FACE_IMAGE = PROJECT_ID + "/camera/face_image";
+        const TOPIC_EVIDENCE_IMAGE = PROJECT_ID + "/camera/evidence_image";
+
+        const MQTT_URL = "wss://broker.hivemq.com:8884/mqtt";
+
+        let events = [];
+
+        const client = mqtt.connect(MQTT_URL, {
+            clientId: "dashboard_" + Math.random().toString(16).substring(2, 10),
+            clean: true,
+            reconnectPeriod: 2000
+        });
+
+        client.on("connect", function () {
+            setBadge("mqtt-status", "MQTT CONNECTED", "green");
+
+            client.subscribe(TOPIC_STATUS);
+            client.subscribe(TOPIC_EVENT);
+            client.subscribe(TOPIC_FACE_IMAGE);
+            client.subscribe(TOPIC_EVIDENCE_IMAGE);
+        });
+
+        client.on("reconnect", function () {
+            setBadge("mqtt-status", "RECONNECTING", "orange");
+        });
+
+        client.on("error", function () {
+            setBadge("mqtt-status", "MQTT ERROR", "red");
+        });
+
+        client.on("offline", function () {
+            setBadge("mqtt-status", "MQTT OFFLINE", "red");
+        });
+
+        client.on("message", function (topic, message) {
+            try {
+                const payload = JSON.parse(message.toString());
+
+                if (topic === TOPIC_STATUS) {
+                    updateStatus(payload);
+                }
+
+                if (topic === TOPIC_EVENT) {
+                    addEvent(payload);
+                }
+
+                if (topic === TOPIC_FACE_IMAGE) {
+                    showFaceImage(payload);
+                }
+
+                if (topic === TOPIC_EVIDENCE_IMAGE) {
+                    showEvidenceImage(payload);
+                }
+
+            } catch (error) {
+                console.log("MQTT message parse error:", error);
+            }
+        });
+
+        function setText(id, value) {
+            document.getElementById(id).innerText = value ?? "N/A";
+        }
+
+        function setBadge(id, text, cls) {
+            const el = document.getElementById(id);
+            el.innerText = text;
+            el.className = "badge " + cls;
+        }
+
+        function markThresholdEditing(input) {
+            input.dataset.userEditing = "true";
+        }
+
+        function updateThresholdInput(id, value) {
+            const input = document.getElementById(id);
+
+            if (document.activeElement === input) {
+                return;
+            }
+
+            if (input.dataset.userEditing === "true") {
+                return;
+            }
+
+            input.value = value;
+        }
+
+        function updateStatus(status) {
+            setText("temperature", status.temperature);
+            setText("humidity", status.humidity);
+            setText("temperature-ai", status.temperature_ai_decision);
+            setText("fan-ai", status.fan_ai_state);
+            setText("warning-count", status.warning_count + " / " + status.max_warning_count);
+
+            setBadge(
+                "fan-state",
+                status.fan_is_on ? "ON" : "OFF",
+                status.fan_is_on ? "green" : "gray"
+            );
+
+            setText("luggage-status", status.luggage_status);
+            setText("owner-distance", status.owner_distance);
+            setText("movement-trend", status.movement_trend);
+            setText("wifi-signal", status.wifi_signal_strength);
+            setText("opening-ai", status.opening_ai_decision);
+
+            setBadge(
+                "suspicious-status",
+                status.suspicious_opening_active ? "YES" : "NO",
+                status.suspicious_opening_active ? "red" : "green"
+            );
+
+            setBadge(
+                "alarm-enabled",
+                status.alarm_enabled ? "ENABLED" : "DISABLED",
+                status.alarm_enabled ? "green" : "orange"
+            );
+
+            setText("buzzer-mode", status.buzzer_mode);
+
+            setBadge(
+                "buzzer-sound",
+                status.buzzer_sound_status === "OFF" ? "OFF" : "BUZZING",
+                status.buzzer_sound_status === "OFF" ? "gray" : "red"
+            );
+
+            setBadge(
+                "camera-active",
+                status.camera_active ? "CAPTURING" : "OFF",
+                status.camera_active ? "green" : "gray"
+            );
+
+            setText("camera-state", status.camera_state);
+
+            setBadge(
+                "face-detected",
+                status.face_detected ? "YES" : "NO",
+                status.face_detected ? "green" : "orange"
+            );
+
+            setText("face-message", status.face_message);
+            setText("evidence-folder", status.evidence_folder);
+            setText("evidence-folder-copy", status.evidence_folder);
+
+            setText("accel-mag", status.acceleration_magnitude);
+            setText("impact-ai", status.impact_ai_decision);
+            setText("impact-reason", status.impact_reason);
+
+            updateThresholdInput("optimal-input", status.optimal_temp);
+            updateThresholdInput("warning-input", status.warning_temp);
+            updateThresholdInput("high-input", status.high_temp);
+
+            updateMainAlert(status);
+        }
+
+        function updateMainAlert(status) {
+            const box = document.getElementById("main-alert");
+            const title = document.getElementById("alert-title");
+            const message = document.getElementById("alert-message");
+
+            box.className = "alert";
+
+            if (status.suspicious_opening_active) {
+                box.className = "alert danger";
+                title.innerText = "Suspicious opening detected";
+
+                if (status.face_detected) {
+                    message.innerText = "Camera is active and a face was detected. Check the latest face image.";
+                } else {
+                    message.innerText = "Camera is active. No face detected yet. Check the latest evidence image or evidence folder.";
+                }
+
+                return;
+            }
+
+            if (status.temperature_ai_decision === "HIGH_TEMPERATURE") {
+                box.className = "alert danger";
+                title.innerText = "High temperature";
+                message.innerText = "Fan is turned on automatically to regulate the temperature.";
+                return;
+            }
+
+            if (status.temperature_ai_decision === "TEMPERATURE_WARNING") {
+                box.className = "alert warning";
+                title.innerText = "Temperature warning";
+                message.innerText = "Temperature reached warning level. The system will warn multiple times before automatically turning on the fan.";
+                return;
+            }
+
+            box.className = "alert";
+            title.innerText = "System monitoring";
+            message.innerText = "No suspicious opening is currently active.";
+        }
+
+        function showFaceImage(payload) {
+            const image = document.getElementById("face-image");
+            const noImage = document.getElementById("no-face-image");
+
+            image.src = "data:image/jpeg;base64," + payload.image_base64;
+            image.style.display = "block";
+            noImage.style.display = "none";
+        }
+
+        function showEvidenceImage(payload) {
+            const image = document.getElementById("evidence-image");
+            const noImage = document.getElementById("no-evidence-image");
+            const filename = document.getElementById("evidence-filename");
+
+            image.src = "data:image/jpeg;base64," + payload.image_base64;
+            image.style.display = "block";
+            noImage.style.display = "none";
+
+            filename.innerText = "Latest evidence image: " + payload.filename;
+        }
+
+        function copyEvidenceFolder() {
+            const folder = document.getElementById("evidence-folder-copy").innerText;
+
+            navigator.clipboard.writeText(folder).then(() => {
+                alert("Evidence folder path copied.");
+            });
+        }
+
+        function addEvent(event) {
+            events.unshift(event);
+
+            if (events.length > 50) {
+                events.pop();
+            }
+
+            renderEvents();
+        }
+
+        function renderEvents() {
+            const table = document.getElementById("events-table");
+            table.innerHTML = "";
+
+            events.forEach(event => {
+                const row = document.createElement("tr");
+
+                row.innerHTML = `
+                    <td>${event.timestamp ?? ""}</td>
+                    <td>${event.event_type ?? ""}</td>
+                    <td>${event.sensor ?? ""}</td>
+                    <td>${event.value ?? ""}</td>
+                    <td>${event.severity ?? ""}</td>
+                    <td>${event.ai_decision ?? ""}</td>
+                `;
+
+                table.appendChild(row);
+            });
+        }
+
+        function sendThresholds() {
+            const optimal = parseFloat(document.getElementById("optimal-input").value);
+            const warning = parseFloat(document.getElementById("warning-input").value);
+            const high = parseFloat(document.getElementById("high-input").value);
+
+            if (isNaN(optimal) || isNaN(warning) || isNaN(high)) {
+                alert("Please enter numeric values.");
+                return;
+            }
+
+            if (!(optimal < warning && warning < high)) {
+                alert("Invalid values. The order must be: optimal < warning < high.");
+                return;
+            }
+
+            client.publish(TOPIC_THRESHOLDS, JSON.stringify({
+                optimal_temp: optimal,
+                warning_temp: warning,
+                high_temp: high
+            }), { retain: true });
+
+            document.getElementById("optimal-input").dataset.userEditing = "false";
+            document.getElementById("warning-input").dataset.userEditing = "false";
+            document.getElementById("high-input").dataset.userEditing = "false";
+
+            alert("Temperature limits sent to luggage system.");
+        }
+
+        function enableAlarm() {
+            client.publish(TOPIC_COMMAND, JSON.stringify({
+                command: "ENABLE_ALARM"
+            }), { retain: true });
+        }
+
+        function disableAlarm() {
+            client.publish(TOPIC_COMMAND, JSON.stringify({
+                command: "DISABLE_ALARM"
+            }), { retain: true });
+        }
+    </script>
+</body>
+</html>

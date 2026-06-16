@@ -65,11 +65,11 @@ class ADXL345Sensor:
         """
         Normal still luggage is around 1g.
         Normal movement is ignored.
-        Hard impact starts around 5g.
-        Severe impact starts around 8g.
+        Hard impact starts around 1.4g.
+        Severe impact starts around 1.6g.
         """
 
-        if magnitude >= 8:
+        if magnitude >= 1.6:
             return {
                 "event_type": "SEVERE_IMPACT",
                 "severity": "CRITICAL",
@@ -77,7 +77,7 @@ class ADXL345Sensor:
                 "reason": "Severe impact detected. Possible luggage damage."
             }
 
-        elif magnitude >= 5:
+        elif magnitude >= 1.4:
             return {
                 "event_type": "HARD_IMPACT",
                 "severity": "HIGH",
@@ -85,7 +85,7 @@ class ADXL345Sensor:
                 "reason": "Hard impact detected."
             }
 
-        elif magnitude >= 3:
+        elif magnitude >= 1.2:
             return {
                 "event_type": "STRONG_MOVEMENT",
                 "severity": "LOW",

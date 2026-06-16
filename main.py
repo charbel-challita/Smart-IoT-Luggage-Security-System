@@ -385,7 +385,7 @@ def apply_terminal_command(command, control_settings):
     if command == "fan on":
         control_settings["fan_mode"] = "ON"
         save_control_settings(control_settings)
-        print("User command received: FAN ON")
+        print("User command received: FAN ON") #MG
 
         log_event(
             event_type="USER_FAN_ON",
@@ -398,7 +398,7 @@ def apply_terminal_command(command, control_settings):
     elif command == "fan off":
         control_settings["fan_mode"] = "OFF"
         save_control_settings(control_settings)
-        print("User command received: FAN OFF")
+        print("User command received: FAN OFF") #MG
 
         log_event(
             event_type="USER_FAN_OFF",
@@ -411,7 +411,7 @@ def apply_terminal_command(command, control_settings):
     elif command == "fan auto":
         control_settings["fan_mode"] = "AUTO"
         save_control_settings(control_settings)
-        print("User command received: FAN AUTO")
+        print("User command received: FAN AUTO") #MG
 
         log_event(
             event_type="USER_FAN_AUTO",
@@ -424,7 +424,7 @@ def apply_terminal_command(command, control_settings):
     elif command == "mute buzzer":
         control_settings["buzzer_muted"] = True
         save_control_settings(control_settings)
-        print("User command received: BUZZER MUTED")
+        print("User command received: BUZZER MUTED") #MG
 
         log_event(
             event_type="BUZZER_MUTED",
@@ -437,7 +437,7 @@ def apply_terminal_command(command, control_settings):
     elif command == "unmute buzzer":
         control_settings["buzzer_muted"] = False
         save_control_settings(control_settings)
-        print("User command received: BUZZER UNMUTED")
+        print("User command received: BUZZER UNMUTED") #MG
 
         log_event(
             event_type="BUZZER_UNMUTED",
@@ -450,7 +450,7 @@ def apply_terminal_command(command, control_settings):
     elif command == "ack alert":
         control_settings["alert_acknowledged"] = True
         save_control_settings(control_settings)
-        print("User command received: ALERT ACKNOWLEDGED")
+        print("User command received: ALERT ACKNOWLEDGED") #MG
 
         log_event(
             event_type="ALERT_ACKNOWLEDGED",

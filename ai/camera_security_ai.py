@@ -76,7 +76,7 @@ class CameraSecurityAI:
         if os.path.exists(proto_path) and os.path.exists(model_path):
             self.dnn_net = cv2.dnn.readNetFromCaffe(proto_path, model_path)
             self.detector_type = "DNN"
-            print("Camera AI using DNN face detector.")
+            print("Camera AI using DNN face detector.") #MG
             return
 
         cascade_path = self._find_haar_cascade()
@@ -86,8 +86,8 @@ class CameraSecurityAI:
 
             if not self.haar_detector.empty():
                 self.detector_type = "HAAR"
-                print("Camera AI using Haar Cascade fallback.")
-                print("Haar file:", cascade_path)
+                print("Camera AI using Haar Cascade fallback.") #MG
+                print("Haar file:", cascade_path) #MG
                 return
 
         raise RuntimeError(

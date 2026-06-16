@@ -13,10 +13,10 @@ def get_temperature_thresholds():
     default_warning = 35.0
     default_high = 40.0
 
-    print("Temperature Threshold Setup")
-    print("------------------------------------------")
-    print("You can press Enter for all values to use defaults.")
-    print("Default optimal temperature:", default_optimal, "°C")
+    print("Temperature Threshold Setup") #MG
+    print("------------------------------------------") #MG
+    print("You can press Enter for all values to use defaults.") #MG
+    print("Default optimal temperature:", default_optimal, "°C") #MG
     print("Default warning temperature:", default_warning, "°C")
     print("Default high temperature:", default_high, "°C")
     print("------------------------------------------")
